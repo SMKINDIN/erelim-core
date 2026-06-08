@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERELIM CORE - Gestão Colonial de Emergência</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- HEADER GLOBAL -->
+  <header>
+    <div class="hud-title-box">
+      <h1>ERELIM CORE v1.40</h1>
+      <div class="hud-subtitle">SISTEMA INTEGRAL DE GESTÃO - ANO 140 P.S.V.</div>
+    </div>
+    
+    <!-- CONTADOR DE REGRESSÃO GLOBAL -->
+    <div id="chronos-container">
+      <span id="chronos-label">CHRONOS-Ω</span>
+      <span id="chronos-timer">72:00:00</span>
+    </div>
+    
+    <div class="header-controls">
+      <span id="alert-status" class="alert-badge alert-green">ALERTA VERDE</span>
+      
+      <button id="sound-toggle" class="mute-btn muted" onclick="toggleMuteSound()">🔊 SOM OFF</button>
+      
+      <select id="access-role-selector" class="role-select-btn" onchange="switchAccessRole(this.value)">
+        <option value="CIDADÃO">Acesso: CIDADÃO</option>
+        <option value="MESTRE">Acesso: ADMINISTRADOR SUPREMO</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- HUD PRINCIPAL -->
+  <div class="app-container">
+    
+    <!-- SIDEBAR DE NAVEGAÇÃO -->
+    <aside>
+      <div class="nav-group">
+        <div class="nav-group-title">Sistemas Globais</div>
+        <button class="nav-btn active" onclick="switchTab('command-center')">📊 Central de Comando</button>
+        <button class="nav-btn" onclick="switchTab('sector-map')">🌐 Mapa de Setores</button>
+        <button class="nav-btn" onclick="switchTab('citizen-db')">👥 Cidadãos (Registros)</button>
+        <button class="nav-btn" onclick="switchTab('families')">🌳 Linhagens Familiares</button>
+      </div>
+      
+      <div class="nav-group">
+        <div class="nav-group-title">Subsistemas Vitais</div>
+        <button class="nav-btn" onclick="switchTab('economic')">🔋 Consola Econômica</button>
+        <button class="nav-btn" onclick="switchTab('energy')">⚡ Reator & Baterias</button>
+        <button class="nav-btn" onclick="switchTab('medical')">🩺 Ala Médica</button>
+        <button class="nav-btn" onclick="switchTab('military')">🛡️ Defesa Militar</button>
+      </div>
+      
+      <div class="nav-group">
+        <div class="nav-group-title">Social & Político</div>
+        <button class="nav-btn" onclick="switchTab('research')">🔬 Pesquisa & Inovação</button>
+        <button class="nav-btn" onclick="switchTab('council')">⚖️ Conselho Central</button>
+        <button class="nav-btn" onclick="switchTab('oracle')">👁️ Terminal Oráculo</button>
+      </div>
+      
+      <div class="nav-group admin-only" style="display: none;">
+        <div class="nav-group-title" style="color: var(--color-orange);">Comando Mestre</div>
+        <button class="nav-btn admin-only-tab" onclick="switchTab('master-console')">⚙️ Master Control</button>
+      </div>
+    </aside>
+
+    <!-- PAINEL CENTRAL DE APLICATIVOS -->
+    <main>
+      
+      <!-- 1. CENTRAL DE COMANDO -->
+      <section id="tab-command-center" class="content-pane active">
+        <div class="resource-ticker-grid" id="main-resources-ticker">
+          <!-- Gerado dinamicamente no app.js -->
+        </div>
+        
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Painel Operacional da Colônia</div>
+            <div class="grid-3" style="margin-bottom: 20px;">
+              <div class="res-card">
+                <span class="res-name">População Total</span>
+                <div class="res-val-box">
+                  <span class="res-val" id="hud-pop-total">103.422</span>
+                </div>
+              </div>
+              <div class="res-card">
+                <span class="res-name">Estabilidade Social</span>
+                <div class="res-val-box">
+                  <span class="res-val" id="hud-stability">78%</span>
+                </div>
+              </div>
+              <div class="res-card">
+                <span class="res-name">Risco de Apagão</span>
+                <div class="res-val-box">
+                  <span class="res-val flow-negative" id="hud-blackout-risk">12%</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="panel-header">Logs Coloniais Recentes</div>
+            <div class="oracle-console" style="height: 180px;">
+              <div class="oracle-screen" id="command-center-logs" style="font-size: 0.8rem;">
+                <!-- Logs em tempo real -->
+              </div>
+            </div>
+          </div>
+          
+          <div class="glass-panel warning-panel">
+            <div class="panel-header">Status de Castas (Gerações)</div>
+            <div class="table-container">
+              <table class="table-sys">
+                <thead>
+                  <tr>
+                    <th>Geração</th>
+                    <th>População</th>
+                    <th>Características</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Alpha (Terra)</td>
+                    <td id="caste-alpha-pop">6.230</td>
+                    <td>Idosos, Nostálgicos, Prestígio</td>
+                  </tr>
+                  <tr>
+                    <td>Beta (Viagem)</td>
+                    <td id="caste-beta-pop">34.112</td>
+                    <td>Pragmáticos, Eficientes, Admin</td>
+                  </tr>
+                  <tr>
+                    <td>Gamma (Erelim)</td>
+                    <td id="caste-gamma-pop">63.080</td>
+                    <td>Radicais, Hedonistas, Instáveis</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="panel-header" style="margin-top: 20px;">Eventos Narrativos Ativos</div>
+            <div id="active-crises-list" style="display: flex; flex-direction: column; gap: 8px;">
+              <div class="alert-badge alert-green" style="text-align: center;">Nenhuma crise física declarada.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MAPA DE SETORES -->
+      <section id="tab-sector-map" class="content-pane">
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Esquema Orbital de Erelim (20 Setores)</div>
+            <div class="sector-map-container">
+              <svg class="sector-svg" viewBox="0 0 500 500" id="sector-orbital-svg">
+                <!-- SVG gerado pelo script -->
+              </svg>
+            </div>
+          </div>
+          
+          <div class="glass-panel" id="sector-details-panel">
+            <div class="panel-header">Detalhes do Setor</div>
+            <p style="opacity: 0.6; text-align: center; margin-top: 50px;">Selecione um setor no mapa para inspecionar os indicadores coloniais.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CADASTRO DE CIDADÃOS -->
+      <section id="tab-citizen-db" class="content-pane">
+        <div class="glass-panel">
+          <div class="panel-header">
+            <span>Registro de Cidadãos de Erelim</span>
+            <div style="display: flex; gap: 10px;">
+              <input type="text" id="citizen-search-input" class="form-input" placeholder="Pesquisar por Nome, Sobrenome, Cargo ou ID..." style="width: 280px;" oninput="performCitizenSearch()">
+              <button class="btn-sys btn-sm admin-only" style="display: none;" onclick="openCreateNPCModal()">+ Novo Cidadão</button>
+            </div>
+          </div>
+          
+          <div class="table-container" style="max-height: 480px; overflow-y: auto;">
+            <table class="table-sys">
+              <thead>
+                <tr>
+                  <th>ID Colonial</th>
+                  <th>Nome Completo</th>
+                  <th>Idade</th>
+                  <th>Geração</th>
+                  <th>Profissão</th>
+                  <th>Setor</th>
+                  <th>Facção</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="citizen-table-body">
+                <!-- Lista de Cidadãos via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LINHAGENS FAMILIARES -->
+      <section id="tab-families" class="content-pane">
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Genealogia Colonial</div>
+            <div class="form-group">
+              <label for="family-select">Selecione uma Linhagem Familiar:</label>
+              <select id="family-select" class="form-input" onchange="renderFamilyTree(this.value)">
+                <!-- Opções de famílias geradas no script -->
+              </select>
+            </div>
+            
+            <div class="tree-container">
+              <svg class="tree-svg" id="family-tree-svg">
+                <!-- Árvore SVG -->
+              </svg>
+            </div>
+          </div>
+          
+          <div class="glass-panel" id="family-details-panel">
+            <div class="panel-header">Dados da Linhagem</div>
+            <div id="family-data-content">
+              <!-- Detalhes da Família -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CONSOLA ECONÔMICA -->
+      <section id="tab-economic" class="content-pane">
+        <div class="glass-panel">
+          <div class="panel-header">
+            <span>Balanço Econômico da Colônia</span>
+            <button class="btn-sys btn-sm admin-only" style="display: none;" onclick="openResourceEditModal()">⚙️ Adicionar/Editar Recurso</button>
+          </div>
+          <div class="table-container">
+            <table class="table-sys">
+              <thead>
+                <tr>
+                  <th>Recurso</th>
+                  <th>Estoque Atual</th>
+                  <th>Capacidade</th>
+                  <th>Produção/Turno</th>
+                  <th>Consumo/Turno</th>
+                  <th>Saldo</th>
+                  <th>Status do Recurso</th>
+                </tr>
+              </thead>
+              <tbody id="economic-table-body">
+                <!-- Linhas geradas dinamicamente -->
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="grid-2" style="margin-top: 20px;">
+            <div class="glass-panel" style="background: rgba(0,0,0,0.3); border-color: rgba(0, 240, 255, 0.05);">
+              <div class="panel-header">Racionamento de Suprimentos</div>
+              <div style="display: flex; flex-direction: column; gap: 15px;">
+                <p style="font-size: 0.85rem;">Diminuir o consumo colonial atrasa o colapso físico, mas afeta criticamente o moral de todos os setores e aumenta a mortalidade.</p>
+                <div style="display: flex; gap: 10px;">
+                  <button class="btn-sys btn-sm" onclick="setRationing('normal')">Racionamento Normal</button>
+                  <button class="btn-sys btn-sm btn-warning" onclick="setRationing('light')">Racionamento Leve (-15% Consumo, -10% Moral)</button>
+                  <button class="btn-sys btn-sm btn-danger" onclick="setRationing('severe')">Racionamento Crítico (-35% Consumo, -30% Moral, +1.5% Mortalidade)</button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="glass-panel" style="background: rgba(0,0,0,0.3); border-color: rgba(0, 240, 255, 0.05);">
+              <div class="panel-header">Sub-economia de Créditos</div>
+              <div class="profile-details-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="res-card">
+                  <span class="res-name">Renda Colonial Geral</span>
+                  <div class="res-val-box">
+                    <span class="res-val">24.500 CR</span>
+                  </div>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Créditos de Fundo do Conselho</span>
+                  <div class="res-val-box">
+                    <span class="res-val" id="council-funds-display">120.400 CR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. GESTÃO DE ENERGIA -->
+      <section id="tab-energy" class="content-pane">
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Grelha Elétrica Erelim</div>
+            <div class="reactor-schematic">
+              <div class="reactor-core-status" id="reactor-status-box">REATOR PRINCIPAL OPERACIONAL (94% Eficiência)</div>
+              
+              <div class="grid-2">
+                <div class="res-card">
+                  <span class="res-name">Capacidade do Reator Principal</span>
+                  <span class="res-val" id="energy-reactor-main">1.200 kW</span>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Reatores Auxiliares</span>
+                  <span class="res-val" id="energy-reactor-aux">300 kW (Standby)</span>
+                </div>
+              </div>
+              
+              <div class="grid-2">
+                <div class="res-card">
+                  <span class="res-name">Reserva de Baterias</span>
+                  <span class="res-val" id="energy-batteries">84.000 / 100.000 kWh</span>
+                  <div class="status-bar-container">
+                    <div id="energy-battery-bar" class="status-bar high" style="width: 84%;"></div>
+                  </div>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Painéis Solares Orbitais</span>
+                  <span class="res-val" id="energy-solar">150 kW (Eficácia: 60%)</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="admin-only" style="display: none; margin-top: 15px;">
+              <button class="btn-sys btn-danger" onclick="triggerEnergyCrisis()">Simular Sobrecarga do Reator</button>
+              <button class="btn-sys btn-warning" onclick="toggleBlackoutAll()">Toggle Apagão Total</button>
+            </div>
+          </div>
+          
+          <div class="glass-panel">
+            <div class="panel-header">Monitor de Apagões de Setores</div>
+            <div style="max-height: 380px; overflow-y: auto;">
+              <table class="table-sys">
+                <thead>
+                  <tr>
+                    <th>Setor</th>
+                    <th>Demanda</th>
+                    <th>Suprimento</th>
+                    <th>Estado de Carga</th>
+                  </tr>
+                </thead>
+                <tbody id="energy-sectors-table">
+                  <!-- Gerado dinamicamente -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ALA MÉDICA -->
+      <section id="tab-medical" class="content-pane">
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Indicadores Epidemiológicos & Clínicos</div>
+            <div class="grid-2" style="margin-bottom: 20px;">
+              <div class="res-card">
+                <span class="res-name">Mutações Genéticas Ativas</span>
+                <span class="res-val" id="med-mutations">1.4% da Pop</span>
+              </div>
+              <div class="res-card">
+                <span class="res-name">Nível de Epidemia Colonial</span>
+                <span class="res-val flow-positive" id="med-epidemic">Inexistente (0%)</span>
+              </div>
+            </div>
+            
+            <div class="reactor-schematic" style="background: rgba(0,0,0,0.3);">
+              <div class="panel-header" style="border: none; margin-bottom: 5px;">Hospitais de Campanha</div>
+              <div class="grid-2">
+                <div class="res-card">
+                  <span class="res-name">Leitos Ocupados</span>
+                  <span class="res-val" id="med-beds">432 / 600</span>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Fila de Atendimento</span>
+                  <span class="res-val" id="med-queue">89 Cidadãos</span>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="res-card">
+                  <span class="res-name">Equipes Médicas Ativas</span>
+                  <span class="res-val" id="med-doctors">45</span>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Estoque de Vacinas / Antídotos</span>
+                  <span class="res-val" id="med-vaccines">1.240 doses</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="glass-panel">
+            <div class="panel-header">Histórico de Incidentes Biológicos</div>
+            <div class="oracle-console" style="height: 330px;">
+              <div class="oracle-screen" id="medical-incident-logs" style="font-size: 0.85rem;">
+                [INFO - 140.01.05] Triagem médica realizada no Setor 19. Sem sinais de infecção aérea.<br>
+                [INFO - 140.01.12] Registro de 3 mutações menores na Zona Marginal (Setor 20). Quarentena local não necessária.<br>
+                [INFO - 140.01.24] Abastecimento de medicamentos no Setor 11 concluído. Fila reduzida em 12%.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. DEFESA MILITAR -->
+      <section id="tab-military" class="content-pane">
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Comando de Forças Armadas de Erelim</div>
+            <div class="grid-2" style="margin-bottom: 20px;">
+              <div class="res-card">
+                <span class="res-name">Prontidão Militar</span>
+                <span class="res-val" id="mil-readiness">92%</span>
+              </div>
+              <div class="res-card">
+                <span class="res-name">Moral dos Soldados</span>
+                <span class="res-val" id="mil-moral">85%</span>
+              </div>
+            </div>
+            
+            <div class="reactor-schematic">
+              <div class="panel-header" style="border: none; margin-bottom: 5px;">Inventário de Defesa</div>
+              <div class="grid-3">
+                <div class="res-card">
+                  <span class="res-name">Soldados</span>
+                  <span class="res-val" id="mil-soldiers">2.400</span>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Drones Ativos</span>
+                  <span class="res-val" id="mil-drones">120</span>
+                </div>
+                <div class="res-card">
+                  <span class="res-name">Veículos</span>
+                  <span class="res-val" id="mil-vehicles">18</span>
+                </div>
+              </div>
+            </div>
+            
+            <div style="margin-top: 15px;">
+              <div class="panel-header" style="border: none; font-size: 0.9rem;">Treinamento Militar & Lealdade</div>
+              <div class="res-card">
+                <span class="res-name">Grau de Lealdade Militar ao Conselho</span>
+                <span class="res-val" id="mil-loyalty">88%</span>
+                <div class="status-bar-container">
+                  <div id="mil-loyalty-bar" class="status-bar high" style="width: 88%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="glass-panel">
+            <div class="panel-header">Posicionamento de Esquadrões</div>
+            <div style="height: 380px; overflow-y: auto;">
+              <table class="table-sys">
+                <thead>
+                  <tr>
+                    <th>Esquadrão</th>
+                    <th>Setor Alocado</th>
+                    <th>Efetivo</th>
+                    <th>Equipamento</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="military-squads-table">
+                  <tr>
+                    <td>Esquadrão Omega (Elite)</td>
+                    <td>Setor 1 (Elite)</td>
+                    <td>250</td>
+                    <td>Rifles Plasma V</td>
+                    <td>Guardando Governo</td>
+                  </tr>
+                  <tr>
+                    <td>Batalhão de Ferro</td>
+                    <td>Setor 3 (Defesa)</td>
+                    <td>800</td>
+                    <td>Armadura Pesada II</td>
+                    <td>Prontidão Geral</td>
+                  </tr>
+                  <tr>
+                    <td>Patrulha Civil 1</td>
+                    <td>Setor 8 (Segurança)</td>
+                    <td>450</td>
+                    <td>Lança-Rações & Choque</td>
+                    <td>Patrulhando Ruas</td>
+                  </tr>
+                  <tr>
+                    <td>Drones de Reconhecimento</td>
+                    <td>Setor 20 (Marginal)</td>
+                    <td>120</td>
+                    <td>Scanner Térmico III</td>
+                    <td>Vigilância Aérea</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. PESQUISA & INOVAÇÃO -->
+      <section id="tab-research" class="content-pane">
+        <div class="glass-panel">
+          <div class="panel-header">
+            <span>Árvore Científica Colonial</span>
+            <button class="btn-sys btn-sm admin-only" style="display: none;" onclick="openResearchEditModal()">⚙️ Adicionar/Editar Pesquisa</button>
+          </div>
+          <div class="tech-tree-grid" id="tech-tree-grid-container">
+            <!-- Grid de tecnologias injetadas pelo app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. CONSELHO CENTRAL -->
+      <section id="tab-council" class="content-pane">
+        <div class="db-grid">
+          <div class="glass-panel">
+            <div class="panel-header">Conselho Central - Propostas & Decretos</div>
+            <div class="inbox-list" id="active-laws-list" style="max-height: 400px; height: 380px;">
+              <!-- Decretos e Leis ativos/em votação -->
+            </div>
+          </div>
+          
+          <div class="glass-panel">
+            <div class="panel-header">Fatores de Estabilidade Política</div>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+              <div class="res-card">
+                <span class="res-name">Influência Governamental</span>
+                <span class="res-val" id="pol-influence">80%</span>
+              </div>
+              <div class="res-card font-negative">
+                <span class="res-name">Taxa de Corrupção</span>
+                <span class="res-val" id="pol-corruption">25%</span>
+              </div>
+              <div class="res-card">
+                <span class="res-name">Nível de Insurgência</span>
+                <span class="res-val flow-negative" id="pol-insurgency">Baixo (15%)</span>
+              </div>
+              
+              <div class="reactor-schematic">
+                <div class="panel-header" style="border: none; font-size: 0.9rem; margin-bottom: 5px;">Relação com Facções</div>
+                <div style="display: flex; flex-direction: column; gap: 8px;" id="pol-factions-list">
+                  <!-- Relação com facções injetada -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. TERMINAL ORÁCULO AI -->
+      <section id="tab-oracle" class="content-pane">
+        <div class="glass-panel" style="flex: 1; display: flex; flex-direction: column; gap: 15px;">
+          <div class="panel-header">Interface Oráculo - Conexão Ancestral</div>
+          <div class="oracle-console" style="flex: 1; height: auto;">
+            <div class="oracle-face">
+              <div class="oracle-avatar" id="oracle-face-visual">👁️</div>
+              <div>
+                <div style="font-weight: bold; letter-spacing: 2px;">ORÁCULO-Ω (Protocolo de Biossegurança)</div>
+                <div style="font-size: 0.75rem; opacity: 0.6;">SISTEMA OPERACIONAL ANCESTRAL DA TERRA VERDE</div>
+              </div>
+            </div>
+            <div class="oracle-screen" id="oracle-terminal-text">
+              > Inicializando oráculo colonial...<br>
+              > Carregando logs de telemetria orbital...<br>
+              > ALERTA: Cidade sob risco térmico severo. Reator operando em limite físico.<br>
+              > Aguardando consultas...
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 15px;">
+            <input type="text" id="oracle-input" class="form-input" placeholder="Digite comandos ou perguntas para a IA do Oráculo..." onkeydown="if(event.key === 'Enter') sendOracleMessage()">
+            <button class="btn-sys" onclick="sendOracleMessage()">Enviar Comando</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. MASTER CONTROL (GM) -->
+      <section id="tab-master-console" class="content-pane admin-only" style="display: none;">
+        <div class="grid-2">
+          <div class="glass-panel danger-panel">
+            <div class="panel-header" style="color: var(--color-red);">COMANDOS DE DESASTRES GLOBAIS</div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('falha_reator')">⚠️ Falha no Reator</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('epidemia')">🦠 Epidemia Viral</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('greve')">🛠️ Greve Operária</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('sabotagem')">💥 Sabotagem Externa</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('rebeliao')">⚔️ Rebelião de Setor</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('golpe_estado')">👑 Golpe de Estado</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('mutacao')">🧬 Mutação Genética</button>
+              <button class="btn-sys btn-danger" onclick="triggerCrisis('oraculo_alerta')">👁️ Mensagem do Oráculo</button>
+            </div>
+            
+            <div class="panel-header" style="margin-top: 25px; color: var(--color-orange);">Controle de Tempo do Chronos-Ω</div>
+            <div style="display: flex; gap: 10px;">
+              <button class="btn-sys btn-warning btn-sm" onclick="adjustChronos(-3600)">Acelerar 1 Hora</button>
+              <button class="btn-sys btn-warning btn-sm" onclick="adjustChronos(-43200)">Acelerar 12 Horas</button>
+              <button class="btn-sys btn-warning btn-sm" onclick="toggleChronosPause()" id="btn-chronos-pause">⏸️ Pausar Timer</button>
+              <button class="btn-sys btn-sm" onclick="resetChronos()">Reiniciar 72h</button>
+            </div>
+          </div>
+          
+          <div class="glass-panel">
+            <div class="panel-header">Ferramentas de Simulação & Auditoria</div>
+            <div class="grid-2" style="margin-bottom: 25px;">
+              <div class="form-group">
+                <label>Adicionar Recursos Globais</label>
+                <button class="btn-sys btn-sm" onclick="addGlobalResources(500)">+500 Todas Relações</button>
+              </div>
+              <div class="form-group">
+                <label>Ciclo Econômico</label>
+                <button class="btn-sys btn-sm" onclick="runForceTurn()">Simular Turno (Passagem de Ciclo)</button>
+              </div>
+            </div>
+            
+            <div class="panel-header">Gerenciador de Backups & Relatórios</div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div style="display: flex; gap: 10px;">
+                <button class="btn-sys btn-sm" onclick="exportData('csv')">Exportar CSV (Setores)</button>
+                <button class="btn-sys btn-sm" onclick="exportData('json')">Salvar Backup (JSON)</button>
+                <button class="btn-sys btn-sm" onclick="window.print()">Imprimir Relatório (PDF)</button>
+              </div>
+              
+              <div class="form-group" style="margin-top: 10px;">
+                <label for="backup-upload">Restaurar do Backup (JSON)</label>
+                <input type="file" id="backup-upload" class="form-input" accept=".json" onchange="importBackupJSON(event)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- RODAPÉ TÍQUETE -->
+  <footer class="terminal-footer-ticker">
+    <span class="ticker-title">[ÚLTIMAS TRANSMISSÕES]</span>
+    <div class="ticker-scroll" id="scrolling-ticker-logs">
+      <span>Carregando rede neural Erelim...</span>
+      <span>Reator principal estável dentro dos parâmetros térmicos máximos.</span>
+      <span>Oráculo registrando emissões anômalas no setor industrial inferior.</span>
+    </div>
+  </footer>
+
+  <!-- MODAL: DETALHES DO CIDADÃO (VISUALIZAÇÃO / EDIÇÃO) -->
+  <div id="citizen-modal" class="modal-overlay">
+    <div class="modal-content" id="citizen-modal-content">
+      <!-- Injetado por JS -->
+    </div>
+  </div>
+
+  <!-- MODAL: CRIAÇÃO DE NPC -->
+  <div id="npc-creation-modal" class="modal-overlay">
+    <div class="modal-content danger-modal" style="max-width: 500px;">
+      <div class="panel-header" style="color: var(--color-red); border-color: var(--color-red);">CADASTRAR CIDADÃO / NPC</div>
+      <form id="create-npc-form" onsubmit="handleCreateNPC(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Nome</label>
+            <input type="text" id="npc-name" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label>Sobrenome</label>
+            <input type="text" id="npc-surname" class="form-input" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Idade</label>
+            <input type="number" id="npc-age" class="form-input" min="1" max="120" required>
+          </div>
+          <div class="form-group">
+            <label>Geração (Casta)</label>
+            <select id="npc-generation" class="form-input">
+              <option value="Alpha">Alpha (Original)</option>
+              <option value="Beta">Beta (Viagem)</option>
+              <option value="Gamma">Gamma (Colônia)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Setor Alocado</label>
+            <select id="npc-sector" class="form-input">
+              <!-- Setores preenchidos por JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Profissão</label>
+            <input type="text" id="npc-profession" class="form-input" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Facção Inicial</label>
+            <select id="npc-faction" class="form-input">
+              <option value="Conselho Central">Conselho Central</option>
+              <option value="Credo da Preservação">Credo da Preservação</option>
+              <option value="Vigília NeoGenis">Vigília NeoGenis</option>
+              <option value="Mercado Cinzento">Mercado Cinzento</option>
+              <option value="Gangues dos Setores Inferiores">Gangues dos Setores Inferiores</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Créditos</label>
+            <input type="number" id="npc-credits" class="form-input" min="0" value="500">
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn-sys btn-sm" onclick="closeNPCModal()">Cancelar</button>
+          <button type="submit" class="btn-sys btn-sm btn-danger">Gerar Cidadão</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR / ADICIONAR RECURSO -->
+  <div id="resource-edit-modal" class="modal-overlay">
+    <div class="modal-content danger-modal" style="max-width: 500px;">
+      <div class="panel-header" style="color: var(--color-orange); border-color: var(--color-orange);">RECURSOS: ADICIONAR / EDITAR</div>
+      <form id="edit-resource-form" onsubmit="handleSaveResource(event)">
+        <div class="form-group">
+          <label>Chave do Recurso (ex: 'agua', 'pecas', ou nova chave)</label>
+          <input type="text" id="res-key" class="form-input" placeholder="ex: oxigenio" required>
+        </div>
+        <div class="form-group">
+          <label>Nome de Exibição</label>
+          <input type="text" id="res-display-name" class="form-input" placeholder="ex: Oxigênio (m³)" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Estoque Atual</label>
+            <input type="number" id="res-stock" class="form-input" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Capacidade Total</label>
+            <input type="number" id="res-capacity" class="form-input" min="1" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Produção por Turno</label>
+            <input type="number" id="res-prod" class="form-input" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Consumo por Turno</label>
+            <input type="number" id="res-cons" class="form-input" min="0" required>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn-sys btn-sm" onclick="closeResourceEditModal()">Cancelar</button>
+          <button type="submit" class="btn-sys btn-sm btn-warning">Salvar Recurso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR / ADICIONAR PESQUISA -->
+  <div id="research-edit-modal" class="modal-overlay">
+    <div class="modal-content danger-modal" style="max-width: 500px;">
+      <div class="panel-header" style="color: var(--color-orange); border-color: var(--color-orange);">PESQUISA: ADICIONAR / EDITAR</div>
+      <form id="edit-research-form" onsubmit="handleSaveResearch(event)">
+        <input type="hidden" id="tech-id-hidden">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>ID da Tech (ex: 'tech_fusao')</label>
+            <input type="text" id="tech-key" class="form-input" placeholder="ex: tech_lasers" required>
+          </div>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="tech-category" class="form-input">
+              <option value="Energia">Energia</option>
+              <option value="IA">IA</option>
+              <option value="Biotecnologia">Biotecnologia</option>
+              <option value="Agricultura">Agricultura</option>
+              <option value="Defesa">Defesa</option>
+              <option value="Medicina">Medicina</option>
+              <option value="Exploração Espacial">Exploração Espacial</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nome da Tecnologia</label>
+          <input type="text" id="tech-name" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label>Descrição</label>
+          <input type="text" id="tech-desc" class="form-input" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Custo em Dados</label>
+            <input type="number" id="tech-cost" class="form-input" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Tempo (Segundos)</label>
+            <input type="number" id="tech-time" class="form-input" min="1" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Benefícios Narrativos/Simulação</label>
+          <input type="text" id="tech-benefits" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label>Status Inicial</label>
+          <select id="tech-status" class="form-input">
+            <option value="locked">Bloqueado</option>
+            <option value="available">Disponível</option>
+            <option value="researching">Em Pesquisa</option>
+            <option value="completed">Pesquisado (Completo)</option>
+          </select>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn-sys btn-sm" onclick="closeResearchEditModal()">Cancelar</button>
+          <button type="submit" class="btn-sys btn-sm btn-warning">Salvar Tecnologia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR SETOR -->
+  <div id="sector-edit-modal" class="modal-overlay">
+    <div class="modal-content danger-modal" style="max-width: 500px;">
+      <div class="panel-header" style="color: var(--color-orange); border-color: var(--color-orange);">EDITAR DADOS DO SETOR</div>
+      <form id="edit-sector-form" onsubmit="handleSaveSector(event)">
+        <input type="hidden" id="edit-sector-id-hidden">
+        <div class="form-group">
+          <label>Nome do Setor</label>
+          <input type="text" id="edit-sector-name" class="form-input" required readonly>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>População</label>
+            <input type="number" id="edit-sector-pop" class="form-input" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Moral (%)</label>
+            <input type="number" id="edit-sector-moral" class="form-input" min="0" max="100" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Criminalidade (%)</label>
+            <input type="number" id="edit-sector-crime" class="form-input" min="0" max="100" required>
+          </div>
+          <div class="form-group">
+            <label>Eficácia de Energia (%)</label>
+            <input type="number" id="edit-sector-energy" class="form-input" min="0" max="100" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Saneamento (%)</label>
+            <input type="number" id="edit-sector-sanitation" class="form-input" min="0" max="100" required>
+          </div>
+          <div class="form-group">
+            <label>Saúde (%)</label>
+            <input type="number" id="edit-sector-health" class="form-input" min="0" max="100" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Segurança (%)</label>
+            <input type="number" id="edit-sector-security" class="form-input" min="0" max="100" required>
+          </div>
+          <div class="form-group">
+            <label>Variação Populacional (Nascimento/Morte %)</label>
+            <div style="display:flex; gap:5px;">
+              <input type="number" id="edit-sector-birth" class="form-input" step="0.1" min="0" placeholder="Natalidade" required>
+              <input type="number" id="edit-sector-death" class="form-input" step="0.1" min="0" placeholder="Mortalidade" required>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn-sys btn-sm" onclick="closeSectorEditModal()">Cancelar</button>
+          <button type="submit" class="btn-sys btn-sm btn-warning">Salvar Setor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CARREGAMENTO DOS SCRIPTS -->
+  <script src="sound.js"></script>
+  <script src="database.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
