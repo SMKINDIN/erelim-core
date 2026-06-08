@@ -41,6 +41,7 @@
       <div class="nav-group">
         <div class="nav-group-title">Sistemas Globais</div>
         <button class="nav-btn active" onclick="switchTab('command-center')">📊 Central de Comando</button>
+        <button class="nav-btn" onclick="switchTab('player-panel')">👤 Painel do Cidadão</button>
         <button class="nav-btn" onclick="switchTab('sector-map')">🌐 Mapa de Setores</button>
         <button class="nav-btn" onclick="switchTab('citizen-db')">👥 Cidadãos (Registros)</button>
         <button class="nav-btn" onclick="switchTab('families')">🌳 Linhagens Familiares</button>
@@ -70,6 +71,120 @@
     <!-- PAINEL CENTRAL DE APLICATIVOS -->
     <main>
       
+      <!-- PAINEL DO CIDADÃO (JOGADOR) -->
+      <section id="tab-player-panel" class="content-pane">
+        <div class="db-grid">
+          <!-- Esquerda: Perfil do Jogador e Estatísticas -->
+          <div class="glass-panel">
+            <div class="panel-header">Terminal de Identidade Colonial (Meu Perfil)</div>
+            <div class="profile-card" style="margin-bottom:20px;" id="player-profile-card">
+              <!-- Preenchido dinamicamente no app.js -->
+            </div>
+            
+            <div class="grid-2" style="margin-bottom: 20px;">
+              <div class="res-card">
+                <span class="res-name">Condição Física</span>
+                <span class="res-val" id="player-health-phys">90%</span>
+                <div class="status-bar-container">
+                  <div id="player-health-phys-bar" class="status-bar high" style="width: 90%;"></div>
+                </div>
+              </div>
+              <div class="res-card">
+                <span class="res-name">Estabilidade Psicológica</span>
+                <span class="res-val" id="player-health-psy">85%</span>
+                <div class="status-bar-container">
+                  <div id="player-health-psy-bar" class="status-bar high" style="width: 85%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-header">Inventário Pessoal</div>
+            <div class="table-container">
+              <table class="table-sys">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Tipo</th>
+                    <th>Valor Narrativo</th>
+                  </tr>
+                </thead>
+                <tbody id="player-inventory-body">
+                  <!-- Itens do inventário -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- Direita: Ações Interativas (Sujeitas a Permissão do GM) -->
+          <div class="glass-panel warning-panel">
+            <div class="panel-header" style="color: var(--color-orange);">Console de Ações e Solicitações</div>
+            
+            <!-- Ração Extra -->
+            <div class="reactor-schematic" style="background: rgba(0,0,0,0.2); margin-bottom: 15px;">
+              <div class="profile-detail-label">Solicitar Ração Alimentar Extra</div>
+              <p style="font-size: 0.75rem; margin-top:3px; margin-bottom:8px; opacity:0.8;">Custa 100 CR. Melhora a condição física em 10%.</p>
+              <button class="btn-sys btn-sm" id="btn-action-ration" onclick="playerActionRequestRation()">Solicitar Ração Extra (100 CR)</button>
+              <span class="perm-lock-msg" id="msg-lock-ration" style="color:var(--color-red); font-size:0.75rem; display:none; margin-top:5px;">⚠️ Bloqueado pelo Administrador Supremo.</span>
+            </div>
+
+            <!-- Transferência de Setor -->
+            <div class="reactor-schematic" style="background: rgba(0,0,0,0.2); margin-bottom: 15px;">
+              <div class="profile-detail-label">Solicitar Transferência de Setor</div>
+              <p style="font-size: 0.75rem; margin-top:3px; margin-bottom:8px; opacity:0.8;">Mudar sua residência e local de trabalho na rosca colonial.</p>
+              <div style="display:flex; gap:8px;">
+                <select id="player-transfer-sector-select" class="form-input" style="padding:4px;">
+                  <!-- Setores preenchidos por JS -->
+                </select>
+                <button class="btn-sys btn-sm" id="btn-action-transfer" onclick="playerActionTransferSector()">Mudar</button>
+              </div>
+              <span class="perm-lock-msg" id="msg-lock-transfer" style="color:var(--color-red); font-size:0.75rem; display:none; margin-top:5px;">⚠️ Bloqueado pelo Administrador Supremo.</span>
+            </div>
+
+            <!-- Filiar-se a Facção -->
+            <div class="reactor-schematic" style="background: rgba(0,0,0,0.2); margin-bottom: 15px;">
+              <div class="profile-detail-label">Afiliação a Facções</div>
+              <p style="font-size: 0.75rem; margin-top:3px; margin-bottom:8px; opacity:0.8;">Mudar sua afiliação política ativa para aumentar a influência da facção.</p>
+              <div style="display:flex; gap:8px;">
+                <select id="player-faction-select" class="form-input" style="padding:4px;">
+                  <option value="Conselho Central">Conselho Central</option>
+                  <option value="Credo da Preservação">Credo da Preservação</option>
+                  <option value="Vigília NeoGenis">Vigília NeoGenis</option>
+                  <option value="Mercado Cinzento">Mercado Cinzento</option>
+                  <option value="Gangues dos Setores Inferiores">Gangues dos Setores Inferiores</option>
+                </select>
+                <button class="btn-sys btn-sm" id="btn-action-faction" onclick="playerActionJoinFaction()">Alistar-se</button>
+              </div>
+              <span class="perm-lock-msg" id="msg-lock-faction" style="color:var(--color-red); font-size:0.75rem; display:none; margin-top:5px;">⚠️ Bloqueado pelo Administrador Supremo.</span>
+            </div>
+
+            <!-- Solicitar Promoção -->
+            <div class="reactor-schematic" style="background: rgba(0,0,0,0.2); margin-bottom: 15px;">
+              <div class="profile-detail-label">Petição de Promoção de Cargo</div>
+              <p style="font-size: 0.75rem; margin-top:3px; margin-bottom:8px; opacity:0.8;">Custa 300 CR. Envia uma solicitação formal ao Mestre para aumento de cargo/cargo político.</p>
+              <button class="btn-sys btn-sm" id="btn-action-promotion" onclick="playerActionRequestPromotion()">Enviar Petição (300 CR)</button>
+              <span class="perm-lock-msg" id="msg-lock-promotion" style="color:var(--color-red); font-size:0.75rem; display:none; margin-top:5px;">⚠️ Bloqueado pelo Administrador Supremo.</span>
+            </div>
+
+            <!-- Comprar Item (Gastar Créditos) -->
+            <div class="reactor-schematic" style="background: rgba(0,0,0,0.2);">
+              <div class="profile-detail-label">Adquirir Suprimento do Mercado (Gastar Créditos)</div>
+              <p style="font-size: 0.75rem; margin-top:3px; margin-bottom:8px; opacity:0.8;">Custa 150 CR. Adquire um item para o inventário pessoal.</p>
+              <div style="display:flex; gap:8px;">
+                <select id="player-market-item-select" class="form-input" style="padding:4px;">
+                  <option value="Estimulante Químico">Estimulante Químico (Medicina)</option>
+                  <option value="Kit Médico">Battered Medkit</option>
+                  <option value="Peça Sobressalente">Peça Sobressalente</option>
+                  <option value="Foto da Antiga Terra">Foto da Antiga Terra</option>
+                  <option value="E-Tablet Colonial">E-Tablet Colonial</option>
+                </select>
+                <button class="btn-sys btn-sm" id="btn-action-credits" onclick="playerActionBuyItem()">Comprar (150 CR)</button>
+              </div>
+              <span class="perm-lock-msg" id="msg-lock-credits" style="color:var(--color-red); font-size:0.75rem; display:none; margin-top:5px;">⚠️ Bloqueado pelo Administrador Supremo.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 1. CENTRAL DE COMANDO -->
       <section id="tab-command-center" class="content-pane active">
         <div class="resource-ticker-grid" id="main-resources-ticker">
@@ -626,6 +741,104 @@
                 <input type="file" id="backup-upload" class="form-input" accept=".json" onchange="importBackupJSON(event)">
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- SEGUNDA LINHA: PERMISSÕES E EVENTOS NARRATIVOS -->
+        <div class="grid-2" style="margin-top: 20px;">
+          <!-- Painel de Regras e Permissões -->
+          <div class="glass-panel warning-panel">
+            <div class="panel-header" style="color: var(--color-orange);">REGRAS & PERMISSÕES DO CIDADÃO</div>
+            <p style="font-size: 0.8rem; margin-bottom: 15px; opacity: 0.8;">Bloqueie ou autorize ações para todos os cidadãos (jogadores) em tempo real:</p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <label class="form-group" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px; color:var(--color-text-holo);">
+                <input type="checkbox" id="perm-vote" checked onchange="updatePermissionsState()" style="width: 18px; height: 18px; cursor: pointer;">
+                <span>Permitir Votação em Decretos</span>
+              </label>
+              <label class="form-group" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px; color:var(--color-text-holo);">
+                <input type="checkbox" id="perm-ration" checked onchange="updatePermissionsState()" style="width: 18px; height: 18px; cursor: pointer;">
+                <span>Permitir Solicitação de Ração Extra</span>
+              </label>
+              <label class="form-group" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px; color:var(--color-text-holo);">
+                <input type="checkbox" id="perm-faction" checked onchange="updatePermissionsState()" style="width: 18px; height: 18px; cursor: pointer;">
+                <span>Permitir Afiliação a Facções</span>
+              </label>
+              <label class="form-group" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px; color:var(--color-text-holo);">
+                <input type="checkbox" id="perm-promotion" checked onchange="updatePermissionsState()" style="width: 18px; height: 18px; cursor: pointer;">
+                <span>Permitir Solicitação de Promoções</span>
+              </label>
+              <label class="form-group" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px; color:var(--color-text-holo);">
+                <input type="checkbox" id="perm-transfer" checked onchange="updatePermissionsState()" style="width: 18px; height: 18px; cursor: pointer;">
+                <span>Permitir Transferência de Setor</span>
+              </label>
+              <label class="form-group" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px; color:var(--color-text-holo);">
+                <input type="checkbox" id="perm-credits" checked onchange="updatePermissionsState()" style="width: 18px; height: 18px; cursor: pointer;">
+                <span>Permitir Gasto de Créditos (Inventário/Mercado)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Gerador de Evento Customizado -->
+          <div class="glass-panel danger-panel">
+            <div class="panel-header" style="color: var(--color-red);">GERAR EVENTO NARRATIVO PERSONALIZADO</div>
+            <form id="custom-event-form" onsubmit="handleTriggerCustomEvent(event)">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Título do Evento</label>
+                  <input type="text" id="cust-ev-title" class="form-input" placeholder="ex: Incêndio nos Hangares" required>
+                </div>
+                <div class="form-group">
+                  <label>Severidade (Nível de Alerta)</label>
+                  <select id="cust-ev-severity" class="form-input">
+                    <option value="VERDE">Verde (Operação Normal)</option>
+                    <option value="AMARELO">Amarelo (Risco Moderado)</option>
+                    <option value="LARANJA">Laranja (Crise)</option>
+                    <option value="VERMELHO">Vermelho (Emergência)</option>
+                    <option value="PRETO">Preto (Colapso Iminente)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Descrição Narrativa / Alerta do Oráculo</label>
+                <input type="text" id="cust-ev-desc" class="form-input" placeholder="ex: Vazamento térmico no Setor 15..." required>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Impacto em Recurso</label>
+                  <select id="cust-ev-res-key" class="form-input">
+                    <option value="none">Nenhum Impacto</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Valor do Impacto (+ ou -)</label>
+                  <input type="number" id="cust-ev-res-val" class="form-input" value="0">
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label>Setor Impactado</label>
+                  <select id="cust-ev-sector-id" class="form-input">
+                    <option value="none">Nenhum Setor</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Variável do Setor</label>
+                  <select id="cust-ev-sect-var" class="form-input">
+                    <option value="moral">Moral</option>
+                    <option value="crime">Criminalidade</option>
+                    <option value="population">População</option>
+                    <option value="energy">Energia</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Ajuste (+ ou -)</label>
+                  <input type="number" id="cust-ev-sect-val" class="form-input" value="0">
+                </div>
+              </div>
+              <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px;">
+                <button type="submit" class="btn-sys btn-danger btn-sm">💥 Disparar Evento Customizado</button>
+              </div>
+            </form>
           </div>
         </div>
       </section>

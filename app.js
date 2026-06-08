@@ -72,6 +72,16 @@ const ErelimState = {
   // Cidadão Ativo de Jogo (Jogador)
   playerCitizenId: "ER-140-00008",
   
+  // Permissões do Cidadão (Controladas pelo Mestre)
+  permissions: {
+    vote: true,
+    ration: true,
+    faction: true,
+    promotion: true,
+    transfer: true,
+    credits: true
+  },
+  
   // Crises e Histórico
   activeCrises: [],
   selectedSectorId: 1
@@ -90,6 +100,8 @@ window.addEventListener("DOMContentLoaded", () => {
   // Desenha os componentes iniciais
   generateSectorsMapSVG();
   populateFamilyDropdown();
+  populateCustomEventDropdowns();
+  syncPermissionCheckboxes();
   renderActiveTab();
   updateHUDResources();
   updateColonyStats();
@@ -283,6 +295,7 @@ function saveLocalBackup() {
     research: ErelimState.research,
     alertLevel: ErelimState.alertLevel,
     rationing: ErelimState.rationing,
+    permissions: ErelimState.permissions,
     activeCrises: ErelimState.activeCrises,
     selectedSectorId: ErelimState.selectedSectorId
   }));
@@ -303,6 +316,14 @@ function loadLocalBackup() {
     ErelimState.research = parsed.research;
     ErelimState.alertLevel = parsed.alertLevel;
     ErelimState.rationing = parsed.rationing;
+    ErelimState.permissions = parsed.permissions || {
+      vote: true,
+      ration: true,
+      faction: true,
+      promotion: true,
+      transfer: true,
+      credits: true
+    };
     ErelimState.activeCrises = parsed.activeCrises || [];
     ErelimState.selectedSectorId = parsed.selectedSectorId || 1;
   } catch (e) {
@@ -508,6 +529,8 @@ function renderActiveTab() {
     // Redesenhar o mapa caso o estado dos setores tenha mudado
     updateSectorMapColors();
     renderSectorDetails(ErelimState.selectedSectorId);
+  } else if (id === "tab-player-panel") {
+    renderPlayerDashboard();
   } else if (id === "tab-citizen-db") {
     performCitizenSearch();
   } else if (id === "tab-families") {
@@ -1278,8 +1301,8 @@ function renderCouncilPanel() {
           <div font-family="Share Tech Mono">Fundo Conselheiro: ${d.cost} CR</div>
           
           <div style="display:flex; gap:5px;">
-            <button class="btn-sys btn-sm" onclick="voteDecree('${d.id}', true)">👍 Sim (${d.votesYes})</button>
-            <button class="btn-sys btn-sm btn-danger" onclick="voteDecree('${d.id}', false)">👎 Não (${d.votesNo})</button>
+            <button class="btn-sys btn-sm" onclick="voteDecree('${d.id}', true)" ${ErelimState.permissions.vote ? "" : "disabled style='opacity:0.5; cursor:not-allowed;'"}>👍 Sim (${d.votesYes})</button>
+            <button class="btn-sys btn-sm btn-danger" onclick="voteDecree('${d.id}', false)" ${ErelimState.permissions.vote ? "" : "disabled style='opacity:0.5; cursor:not-allowed;'"}>👎 Não (${d.votesNo})</button>
             <button class="btn-sys btn-sm btn-warning admin-only" style="display: ${document.getElementById("access-role-selector").value === "MESTRE" ? 'inline-block' : 'none'};" onclick="toggleDecreeGM('${d.id}')">${btnText}</button>
           </div>
         </div>
@@ -1519,6 +1542,10 @@ function switchAccessRole(role) {
       switchTab("command-center");
     }
   }
+  
+  // Sincronizar checkboxes de permissão e atualizar painel
+  syncPermissionCheckboxes();
+  renderActiveTab();
 }
 
 // Sintetizar áudio mute
@@ -1931,6 +1958,404 @@ function handleSaveSector(e) {
   closeSectorEditModal();
   addColonyLog(`INDICADORES DO SETOR ${sectorId} MODIFICADOS MANUALMENTE`, "AMARELO");
   
+  updateColonyStats();
+  renderActiveTab();
+}
+
+// ===============================================
+// SISTEMA DE PERMISSÕES, NARRATIVA E AÇÕES (JOGADOR/GM)
+// ===============================================
+
+function populateCustomEventDropdowns() {
+  const resSelect = document.getElementById("cust-ev-res-key");
+  if (resSelect) {
+    let options = '<option value="none">Nenhum Impacto</option>';
+    Object.keys(ErelimState.resources).forEach(k => {
+      options += `<option value="${k}">${ErelimState.resources[k].name}</option>`;
+    });
+    resSelect.innerHTML = options;
+  }
+  
+  const sectorSelect = document.getElementById("cust-ev-sector-id");
+  if (sectorSelect && window.ErelimDB) {
+    let options = '<option value="none">Nenhum Setor</option>';
+    window.ErelimDB.sectors.forEach(s => {
+      options += `<option value="${s.id}">Setor ${s.id} - ${s.name}</option>`;
+    });
+    sectorSelect.innerHTML = options;
+  }
+
+  // Setores no player panel transfer dropdown
+  const playerSectSelect = document.getElementById("player-transfer-sector-select");
+  if (playerSectSelect && window.ErelimDB) {
+    playerSectSelect.innerHTML = window.ErelimDB.sectors.map(s => 
+      `<option value="${s.id}">Setor ${s.id} - ${s.name}</option>`
+    ).join("");
+  }
+}
+
+function syncPermissionCheckboxes() {
+  const p = ErelimState.permissions;
+  if (document.getElementById("perm-vote")) document.getElementById("perm-vote").checked = p.vote;
+  if (document.getElementById("perm-ration")) document.getElementById("perm-ration").checked = p.ration;
+  if (document.getElementById("perm-faction")) document.getElementById("perm-faction").checked = p.faction;
+  if (document.getElementById("perm-promotion")) document.getElementById("perm-promotion").checked = p.promotion;
+  if (document.getElementById("perm-transfer")) document.getElementById("perm-transfer").checked = p.transfer;
+  if (document.getElementById("perm-credits")) document.getElementById("perm-credits").checked = p.credits;
+}
+
+function updatePermissionsState() {
+  ErelimState.permissions.vote = document.getElementById("perm-vote").checked;
+  ErelimState.permissions.ration = document.getElementById("perm-ration").checked;
+  ErelimState.permissions.faction = document.getElementById("perm-faction").checked;
+  ErelimState.permissions.promotion = document.getElementById("perm-promotion").checked;
+  ErelimState.permissions.transfer = document.getElementById("perm-transfer").checked;
+  ErelimState.permissions.credits = document.getElementById("perm-credits").checked;
+  
+  saveLocalBackup();
+  addColonyLog("Permissões e regras do cidadão atualizadas pelo Mestre.", "AMARELO");
+  
+  renderActiveTab();
+}
+
+function renderPlayerDashboard() {
+  if (!window.ErelimDB) return;
+  const c = window.ErelimDB.getCitizen(ErelimState.playerCitizenId);
+  if (!c) return;
+  
+  // Renderizar o perfil esquerdo
+  const profileCard = document.getElementById("player-profile-card");
+  if (profileCard) {
+    profileCard.innerHTML = `
+      <div class="profile-avatar-box">
+        <img src="${c.photo}" alt="Avatar">
+      </div>
+      <div class="profile-details-grid">
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Meu Registro</span>
+          <div class="profile-detail-val" style="font-size:1.15rem; color:var(--color-neon-blue);">${c.id}</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Nome Completo</span>
+          <div class="profile-detail-val">${c.name} ${c.surname}</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Idade / Geração</span>
+          <div class="profile-detail-val">${c.age} Anos (${c.generation})</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Cargo Profissional</span>
+          <div class="profile-detail-val">${c.profession} (Renda: ${c.income} CR)</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Saldo de Créditos</span>
+          <div class="profile-detail-val" style="color:var(--color-yellow); font-weight:bold;">${c.credits.toLocaleString()} CR</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Setor de Residência</span>
+          <div class="profile-detail-val">Setor ${c.sectorId} (${c.housing})</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Afiliação Política</span>
+          <div class="profile-detail-val">${c.faction}</div>
+        </div>
+        <div class="profile-detail-item">
+          <span class="profile-detail-label">Crença Religiosa</span>
+          <div class="profile-detail-val">${c.religion}</div>
+        </div>
+      </div>
+    `;
+  }
+  
+  // Condições de saúde
+  document.getElementById("player-health-phys").textContent = `${c.physicalCondition}%`;
+  document.getElementById("player-health-phys-bar").style.width = `${c.physicalCondition}%`;
+  const physBar = document.getElementById("player-health-phys-bar");
+  if (c.physicalCondition > 65) physBar.className = "status-bar high";
+  else if (c.physicalCondition > 35) physBar.className = "status-bar med";
+  else physBar.className = "status-bar low";
+
+  document.getElementById("player-health-psy").textContent = `${c.psychologicalCondition}%`;
+  document.getElementById("player-health-psy-bar").style.width = `${c.psychologicalCondition}%`;
+  const psyBar = document.getElementById("player-health-psy-bar");
+  if (c.psychologicalCondition > 65) psyBar.className = "status-bar high";
+  else if (c.psychologicalCondition > 35) psyBar.className = "status-bar med";
+  else psyBar.className = "status-bar low";
+
+  // Inventário
+  const invBody = document.getElementById("player-inventory-body");
+  if (invBody) {
+    if (c.inventory.length === 0) {
+      invBody.innerHTML = `<tr><td colspan="3" style="text-align:center; opacity:0.5;">Inventário Vazio.</td></tr>`;
+    } else {
+      let invHtml = "";
+      c.inventory.forEach(item => {
+        let type = "Utilitário";
+        let desc = "Pode ser negociado ou consumido.";
+        if (item.includes("Foto")) { type = "Histórico"; desc = "Aumenta estabilidade mental em caso de crise."; }
+        else if (item.includes("Ração")) { type = "Suprimento"; desc = "Ração calórica padrão."; }
+        else if (item.includes("Kit") || item.includes("Estimulante")) { type = "Médico"; desc = "Restaura integridade física."; }
+        else if (item.includes("Card")) { type = "Acesso"; desc = "Permite entrar em áreas restritas."; }
+        
+        invHtml += `
+          <tr>
+            <td><strong>${item}</strong></td>
+            <td>${type}</td>
+            <td style="opacity:0.7;">${desc}</td>
+          </tr>
+        `;
+      });
+      invBody.innerHTML = invHtml;
+    }
+  }
+
+  // --- Habilitar / Desabilitar Botões por Permissões ---
+  const p = ErelimState.permissions;
+  
+  // Ração
+  const btnRation = document.getElementById("btn-action-ration");
+  const lockRation = document.getElementById("msg-lock-ration");
+  if (p.ration) {
+    btnRation.disabled = false;
+    lockRation.style.display = "none";
+  } else {
+    btnRation.disabled = true;
+    lockRation.style.display = "block";
+  }
+
+  // Fação
+  const btnFaction = document.getElementById("btn-action-faction");
+  const selectFaction = document.getElementById("player-faction-select");
+  const lockFaction = document.getElementById("msg-lock-faction");
+  if (p.faction) {
+    btnFaction.disabled = false;
+    selectFaction.disabled = false;
+    lockFaction.style.display = "none";
+  } else {
+    btnFaction.disabled = true;
+    selectFaction.disabled = true;
+    lockFaction.style.display = "block";
+  }
+
+  // Transferência
+  const btnTransfer = document.getElementById("btn-action-transfer");
+  const selectTransfer = document.getElementById("player-transfer-sector-select");
+  const lockTransfer = document.getElementById("msg-lock-transfer");
+  if (p.transfer) {
+    btnTransfer.disabled = false;
+    selectTransfer.disabled = false;
+    lockTransfer.style.display = "none";
+  } else {
+    btnTransfer.disabled = true;
+    selectTransfer.disabled = true;
+    lockTransfer.style.display = "block";
+  }
+
+  // Promoção
+  const btnPromotion = document.getElementById("btn-action-promotion");
+  const lockPromotion = document.getElementById("msg-lock-promotion");
+  if (p.promotion) {
+    btnPromotion.disabled = false;
+    lockPromotion.style.display = "none";
+  } else {
+    btnPromotion.disabled = true;
+    lockPromotion.style.display = "block";
+  }
+
+  // Gastar Créditos (Comprar item)
+  const btnCredits = document.getElementById("btn-action-credits");
+  const selectMarketItem = document.getElementById("player-market-item-select");
+  const lockCredits = document.getElementById("msg-lock-credits");
+  if (p.credits) {
+    btnCredits.disabled = false;
+    selectMarketItem.disabled = false;
+    lockCredits.style.display = "none";
+  } else {
+    btnCredits.disabled = true;
+    selectMarketItem.disabled = true;
+    lockCredits.style.display = "block";
+  }
+}
+
+function playerActionRequestRation() {
+  if (!window.ErelimDB) return;
+  const c = window.ErelimDB.getCitizen(ErelimState.playerCitizenId);
+  const resFood = ErelimState.resources.alimentos;
+
+  if (c.credits < 100) {
+    if (window.ErelimSound) window.ErelimSound.playError();
+    alert("Créditos insuficientes (Necessário 100 CR).");
+    return;
+  }
+  if (resFood.stock < 5) {
+    if (window.ErelimSound) window.ErelimSound.playError();
+    alert("Reserva de alimentos da colônia esgotada!");
+    return;
+  }
+
+  c.credits -= 100;
+  c.physicalCondition = Math.min(100, c.physicalCondition + 10);
+  resFood.stock -= 5;
+  c.medicalHistory.push("Ração extra adquirida por 100 CR (Integridade +10%).");
+  
+  if (window.ErelimSound) window.ErelimSound.playSuccess();
+  addColonyLog(`Cidadão ${c.id} adquiriu Ração Extra por 100 CR.`, "VERDE");
+  
+  updateHUDResources();
+  renderPlayerDashboard();
+}
+
+function playerActionTransferSector() {
+  if (!window.ErelimDB) return;
+  const c = window.ErelimDB.getCitizen(ErelimState.playerCitizenId);
+  const targetSectorId = parseInt(document.getElementById("player-transfer-sector-select").value);
+  
+  if (c.sectorId === targetSectorId) {
+    alert("Você já reside neste setor.");
+    return;
+  }
+
+  // Remover população do antigo setor
+  const oldS = window.ErelimDB.sectors.find(s => s.id === c.sectorId);
+  if (oldS) {
+    oldS.population = Math.max(0, oldS.population - 1);
+    oldS.eventsHistory.push(`Cidadão ${c.id} transferido para Setor ${targetSectorId}.`);
+  }
+  
+  // Adicionar no novo
+  const newS = window.ErelimDB.sectors.find(s => s.id === targetSectorId);
+  if (newS) {
+    newS.population += 1;
+    newS.eventsHistory.push(`Cidadão ${c.id} alocado vindo do Setor ${c.sectorId}.`);
+  }
+
+  c.sectorId = targetSectorId;
+  c.housing = `Setor ${targetSectorId}, Bloco ${Math.floor(Math.random()*90)+10}, Unidade ${Math.floor(Math.random()*400)+100}`;
+  c.professionalHistory.push(`Transferência residencial aprovada para o Setor ${targetSectorId}.`);
+  
+  if (window.ErelimSound) window.ErelimSound.playSuccess();
+  addColonyLog(`Cidadão ${c.id} transferiu sua residência para o Setor ${targetSectorId}.`, "VERDE");
+  
+  updateColonyStats();
+  renderPlayerDashboard();
+}
+
+function playerActionJoinFaction() {
+  if (!window.ErelimDB) return;
+  const c = window.ErelimDB.getCitizen(ErelimState.playerCitizenId);
+  const targetFaction = document.getElementById("player-faction-select").value;
+  
+  if (c.faction === targetFaction) {
+    alert("Você já está filiado a esta facção.");
+    return;
+  }
+
+  const oldFac = c.faction;
+  c.faction = targetFaction;
+  c.professionalHistory.push(`Afiliação política alterada de ${oldFac} para ${targetFaction}.`);
+
+  // Ajustar popularidade das facções
+  if (window.ErelimDB.factions[oldFac]) window.ErelimDB.factions[oldFac].membersCount--;
+  if (window.ErelimDB.factions[targetFaction]) window.ErelimDB.factions[targetFaction].membersCount++;
+  
+  if (window.ErelimSound) window.ErelimSound.playSuccess();
+  addColonyLog(`Cidadão ${c.id} mudou sua aliança política para: ${targetFaction}.`, "VERDE");
+  
+  renderPlayerDashboard();
+}
+
+function playerActionRequestPromotion() {
+  if (!window.ErelimDB) return;
+  const c = window.ErelimDB.getCitizen(ErelimState.playerCitizenId);
+
+  if (c.credits < 300) {
+    if (window.ErelimSound) window.ErelimSound.playError();
+    alert("Créditos insuficientes para custear a taxa de petição (300 CR).");
+    return;
+  }
+
+  c.credits -= 300;
+  c.professionalHistory.push("Petição de promoção de cargo enviada ao Comando Supremo (Ano 140).");
+  
+  if (window.ErelimSound) window.ErelimSound.playSuccess();
+  addColonyLog(`CIDADÃO ${c.id} ENVIOU PETIÇÃO DE PROMOÇÃO DE CARGO. Custo: 300 CR.`, "AMARELO");
+  
+  renderPlayerDashboard();
+}
+
+function playerActionBuyItem() {
+  if (!window.ErelimDB) return;
+  const c = window.ErelimDB.getCitizen(ErelimState.playerCitizenId);
+  const item = document.getElementById("player-market-item-select").value;
+
+  if (c.credits < 150) {
+    if (window.ErelimSound) window.ErelimSound.playError();
+    alert("Créditos insuficientes (Necessário 150 CR).");
+    return;
+  }
+
+  c.credits -= 150;
+  c.inventory.push(item);
+  
+  if (window.ErelimSound) window.ErelimSound.playSuccess();
+  addColonyLog(`Cidadão ${c.id} adquiriu ${item} do mercado por 150 CR.`, "VERDE");
+  
+  renderPlayerDashboard();
+}
+
+function handleTriggerCustomEvent(e) {
+  e.preventDefault();
+  
+  const title = document.getElementById("cust-ev-title").value.trim();
+  const severity = document.getElementById("cust-ev-severity").value;
+  const desc = document.getElementById("cust-ev-desc").value.trim();
+  
+  const resKey = document.getElementById("cust-ev-res-key").value;
+  const resVal = parseInt(document.getElementById("cust-ev-res-val").value);
+  
+  const sectorIdVal = document.getElementById("cust-ev-sector-id").value;
+  const sectorVar = document.getElementById("cust-ev-sect-var").value;
+  const sectorVal = parseInt(document.getElementById("cust-ev-sect-val").value);
+  
+  // 1. Aplicar Impacto de Recurso
+  if (resKey !== "none" && ErelimState.resources[resKey]) {
+    const r = ErelimState.resources[resKey];
+    r.stock = Math.max(0, Math.min(r.capacity, r.stock + resVal));
+  }
+  
+  // 2. Aplicar Impacto de Setor
+  if (sectorIdVal !== "none" && window.ErelimDB) {
+    const sId = parseInt(sectorIdVal);
+    const s = window.ErelimDB.sectors.find(item => item.id === sId);
+    if (s) {
+      if (sectorVar === "moral") s.moral = Math.max(0, Math.min(100, s.moral + sectorVal));
+      else if (sectorVar === "crime") s.crime = Math.max(0, Math.min(100, s.crime + sectorVal));
+      else if (sectorVar === "population") s.population = Math.max(10, s.population + sectorVal);
+      else if (sectorVar === "energy") s.energy = Math.max(0, Math.min(100, s.energy + sectorVal));
+      
+      s.eventsHistory.push(`[EVENTO NARRATIVO] ${title} - Variável ${sectorVar} ajustada em ${sectorVal}.`);
+    }
+  }
+  
+  // 3. Registrar Alerta
+  const fullMsg = `${title.toUpperCase()}: ${desc}`;
+  addColonyLog(fullMsg, severity);
+  
+  if (window.ErelimSound) {
+    if (severity === "VERMELHO" || severity === "PRETO" || severity === "LARANJA") {
+      window.ErelimSound.playAlertAlarm();
+    } else {
+      window.ErelimSound.playSuccess();
+    }
+  }
+
+  // Resetar campos
+  document.getElementById("cust-ev-title").value = "";
+  document.getElementById("cust-ev-desc").value = "";
+  document.getElementById("cust-ev-res-val").value = "0";
+  document.getElementById("cust-ev-sect-val").value = "0";
+  
+  evaluateAlertLevel();
   updateColonyStats();
   renderActiveTab();
 }
